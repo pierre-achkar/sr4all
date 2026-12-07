@@ -59,3 +59,14 @@ test("model assessment appears above case content and never finalizes a decision
   assert.equal(vm.runInContext("review(data.cases[1]).judgment", context), null);
   assert.equal(vm.runInContext("review(data.cases[1]).review_status", context), "unreviewed");
 });
+
+test("only the decision is mandatory for a saved review", () => {
+  const { context } = reviewer();
+  const check = change => vm.runInContext(`validateReview({...emptyReview(data.cases[3]),
+    review_status:"reviewed",judgment:"correct",ts:"2026-12-07T10:00:00Z",...${JSON.stringify(change)}},data.cases[3])`, context);
+  check({});
+  check({page: 1, comment: "Agreed", source_checked: true});
+  assert.throws(() => check({judgment: null}), /Choose a judgment/);
+  assert.throws(() => check({page: 2}), /valid PDF page/);
+  assert.throws(() => check({review_status: "discussion", judgment: null}), /discussion/);
+});

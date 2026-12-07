@@ -185,8 +185,11 @@ Browser autosave depends on the browser and origin: export before moving folders
 or changing browsers, then import into the refreshed package.
 
 Annotators must explicitly save every human decision, including confirmations
-of AI proposals. A rationale, source-check confirmation, and valid PDF page are
-required; missed fields also require a quotation. Drafts and discussion flags
+of AI proposals. Only the judgment is required (relaxed on 2026-12-07 at an
+annotator's request, during the clarification round). A rationale, PDF page,
+quotation, and source-check confirmation are optional and recorded as given;
+an entered page must be valid. Discussion flags still need a rationale. Earlier
+returns, made under the stricter rules, stay valid. Drafts and discussion flags
 have no final judgment. Autosave is browser-local, package-specific, and reports
 storage failures. Export regularly; imports validate identities, reviewer,
 statuses, labels, and full package coverage before replacing local work.

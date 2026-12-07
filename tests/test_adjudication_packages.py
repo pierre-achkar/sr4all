@@ -214,10 +214,13 @@ class AdjudicationPackageTests(unittest.TestCase):
         self.assertEqual(packages.merge_reviews(out, [returned], self.root / "merged"), (1, 5))
         with self.assertRaisesRegex(ValueError, "duplicate"):
             packages.merge_reviews(out, [returned, returned], self.root / "duplicate")
-        for change in ({"source_checked": False}, {"reviewer": "somebody_else"},
-                       {"review_status": "discussion"}, {"page": 0}):
+        for change in ({"source_checked": None}, {"reviewer": "somebody_else"},
+                       {"review_status": "discussion"}, {"page": 0}, {"judgment": None}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 packages.validate_review(review | change, case, package, 1)
+        # Only the decision is mandatory.
+        packages.validate_review(review | {"comment": "", "page": None, "found_text": "",
+                                           "source_checked": False}, case, package, 1)
         packages.validate_review(review | {"review_status": "discussion", "judgment": None}, case, package, 1)
         packages.validate_review(review | {"review_status": "unreviewed", "judgment": None}, case, package, 1)
 

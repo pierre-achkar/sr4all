@@ -306,8 +306,8 @@ def build_packages(tasks, cases, provenance, sources_path, proposals_path, out, 
             "Read the source for every card, including cards with a GPT6.1 Medium suggestion.\n"
             f"Assignment: {assignment_rule}\n"
             "A differing original label does not mean that label is wrong. Retain it if the source supports it.\n"
-            "Select a judgment, give a rationale and a one-based PDF page, tick source checked,\n"
-            "then Save & next (Save decision on the last case). For missed fields, also quote the supporting text.\n"
+            "Select a judgment, then Save & next (Save decision on the last case). Only the decision is required;\n"
+            "rationale, one-based PDF page, quotation and source check are optional but welcome for non-obvious cases.\n"
             "Use Previous/Next to browse without finalizing drafts; Browse cases opens filters and documents.\n"
             "Use Needs discussion if you cannot decide. No GPT6.1 Medium suggestion is accepted automatically.\n"
             "Drafts autosave in this browser; export reviews regularly for a durable backup.\n"
@@ -352,17 +352,16 @@ def validate_review(row, case, package, pages):
         if status == "discussion" and not str(row.get("comment") or "").strip():
             raise ValueError("discussion case needs a rationale")
         return
-    if label not in analyze.LABELS[case["kind"]] or row.get("source_checked") is not True:
-        raise ValueError("human decision needs a valid judgment and explicit source check")
-    if not isinstance(row.get("comment"), str) or not row["comment"].strip():
-        raise ValueError("human decision needs a rationale")
+    # Only the decision is mandatory; rationale, page, quote and source check are optional evidence.
+    if label not in analyze.LABELS[case["kind"]]:
+        raise ValueError("human decision needs a valid judgment")
+    if type(row.get("source_checked")) is not bool:
+        raise ValueError("invalid source-check flag")
     page = row.get("page")
-    if type(page) is not int or not 1 <= page <= pages:
-        raise ValueError("human decision needs a valid one-based PDF page")
+    if page is not None and (type(page) is not int or not 1 <= page <= pages):
+        raise ValueError("PDF page must be empty or a valid one-based page")
     if not isinstance(row.get("ts"), str) or not row["ts"].strip():
         raise ValueError("human decision needs a timestamp")
-    if case["kind"] == "null" and label == "present" and not str(row.get("found_text") or "").strip():
-        raise ValueError("missed field needs supporting text")
 
 
 def merge_reviews(packages_dir, review_paths, out):

@@ -119,8 +119,8 @@ dialog{width:min(720px,calc(100% - 32px));max-height:85vh;border:1px solid var(-
   <p>This package is a distinct subset assigned to you. Cases with a proposed resolution appear first, followed by undecided cases. Review every card, including ones with a GPT6.1 Medium suggestion. These are post-annotation reviews, not independent first-round annotations.</p>
   <ol><li>Read the extraction and the original evidence. Check the supplied PDF.</li>
   <li>Compare all three judgments. Pierre's comments use the humanized wording; his labels and evidence are unchanged.</li>
-  <li>Choose your judgment and give a short rationale and a one-based PDF page. For a missed field, also quote its supporting text.</li>
-  <li>Tick the source-check box and click <b>Save &amp; next</b> (or <b>Save decision</b> on the last case). The GPT6.1 Medium suggestion is never accepted automatically.</li>
+  <li>Choose your judgment. Only the decision is required; a rationale, one-based PDF page, quotation and source check are optional but welcome when the case is not obvious.</li>
+  <li>Click <b>Save &amp; next</b> (or <b>Save decision</b> on the last case). The GPT6.1 Medium suggestion is never accepted automatically.</li>
   <li>If you cannot decide, explain why and click <b>Needs discussion</b>. These cases go to the joint meeting. Use <b>Next</b> to continue without finalizing a draft.</li></ol>
   <h3>Judgment rules</h3>
   <p><b>Correct:</b> the value and its evidence are supported. <b>Partial:</b> generally correct, but a small part is missing or inaccurate. <b>Incorrect:</b> wrong or unsupported value/evidence.</p>
@@ -167,13 +167,11 @@ function validateReview(row, item) {
     return;
   }
   if (!LABELS[item.kind].includes(row.judgment)) throw new Error("Choose a judgment.");
-  if (row.source_checked !== true) throw new Error("Confirm that you checked the source PDF.");
-  if (!row.comment.trim()) throw new Error("Add a short rationale.");
-  if (!Number.isInteger(row.page) || row.page < 1 || row.page > data.documents[item.doc_id].pages.length)
-    throw new Error("Enter a valid PDF page, counting from 1.");
+  // Only the decision is mandatory; page, rationale, quote and source check are optional evidence.
+  if (typeof row.source_checked !== "boolean") throw new Error("Invalid source-check flag.");
+  if (row.page !== null && (!Number.isInteger(row.page) || row.page < 1 || row.page > data.documents[item.doc_id].pages.length))
+    throw new Error("Enter a valid PDF page, counting from 1, or leave it empty.");
   if (!row.ts || typeof row.ts !== "string") throw new Error("Missing review timestamp.");
-  if (item.kind === "null" && row.judgment === "present" && !row.found_text.trim())
-    throw new Error("Quote the supporting text for the missed field.");
 }
 function validateRows(rows, complete=false) {
   const expected = new Map(data.cases.map(item => [item.case_id,item])), next = {};
@@ -269,8 +267,8 @@ function renderCard(item,index) {
         </fieldset>
         <label>Rationale or discussion point<textarea data-input="comment" placeholder="Briefly explain your decision or what is unclear.">${esc(row.comment)}</textarea></label>
         <div class="page-input"><label>PDF page<input data-input="page" type="number" min="1" max="${data.documents[item.doc_id].pages.length}" value="${row.page || ""}"></label></div>
-        <details data-quotation ${quoteRequired || row.found_text ? "open" : ""}><summary data-quote-label>Supporting quotation${quoteRequired ? " (required)" : " (optional)"}</summary>
-          <label>Quote from the source<textarea data-input="found_text" aria-required="${quoteRequired}">${esc(row.found_text)}</textarea></label>
+        <details data-quotation ${quoteRequired || row.found_text ? "open" : ""}><summary data-quote-label>Supporting quotation (optional)</summary>
+          <label>Quote from the source<textarea data-input="found_text" >${esc(row.found_text)}</textarea></label>
         </details>
         <label class="check"><input data-input="source_checked" type="checkbox" ${row.source_checked ? "checked" : ""}>I checked the supplied source PDF for this decision.</label>
         <p class="form-error" data-error role="alert" tabindex="-1" hidden></p>
@@ -285,8 +283,7 @@ function renderCard(item,index) {
     card.querySelector("[data-error]").hidden=true;
     if (name==="draft_judgment") {
       const required=item.kind==="null" && value==="present";
-      card.querySelector("[data-quote-label]").textContent="Supporting quotation"+(required ? " (required)" : " (optional)");
-      card.querySelector('[data-input="found_text"]').setAttribute("aria-required",String(required));
+      card.querySelector("[data-quote-label]").textContent="Supporting quotation (optional)";
       if (required) card.querySelector("[data-quotation]").open=true;
     }
   };
